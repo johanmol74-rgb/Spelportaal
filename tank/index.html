@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17232b">
+<title>Bouw je Tank</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23728a4a' d='M3 20h26v6H3zM8 13h13v7H8zM21 15h10v3H21z'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="lobby">
+  <header>
+    <a class="portal-link" href="../">← Alle spellen</a>
+    <div class="pill" id="money">€0</div>
+    <div class="pill" id="level"></div>
+    <button data-a="sound" aria-label="Geluid aan of uit">🔊</button>
+    <button data-a="full" aria-label="Volledig scherm">⛶</button>
+  </header>
+  <aside>
+    <h1>Bouw je Tank</h1>
+    <nav>
+      <button data-tab="garage">🔧 Garage</button>
+      <button data-tab="crates">📦 Kisten</button>
+      <button data-tab="fight">⚔ Vechten</button>
+    </nav>
+    <div id="panel"></div>
+  </aside>
+</div>
+
+<div id="reveal" class="hide" aria-live="polite"></div>
+
+<div id="hud" class="hide">
+  <div id="flash"></div>
+  <div class="touch" id="t-left"></div><div class="touch" id="t-right"></div>
+  <div id="cross">+</div>
+  <div id="gundot"></div>
+  <div id="bars">
+    <label>Jouw tank <span id="myHpText"></span></label><div class="bar mine"><b id="myHp"></b></div>
+    <label id="enemyName">Vijand</label><div class="bar foe"><b id="enemyHp"></b></div><small id="enemyHpText"></small>
+  </div>
+  <canvas id="radar" width="150" height="150" aria-label="Radar"></canvas>
+  <div id="buttons">
+    <button data-a="pause" aria-label="Pauze">⏸</button>
+    <button data-a="view" aria-label="Richtkijker">👁</button>
+    <button data-a="sound" aria-label="Geluid aan of uit">🔊</button>
+    <button data-a="full" aria-label="Volledig scherm">⛶</button>
+  </div>
+  <div id="count"></div>
+  <div id="reloadbox"><b id="reload"></b></div>
+  <div id="hint"></div>
+  <button id="fire" aria-label="Schieten">💥</button>
+</div>
+
+<div id="overlay" class="hide"><div id="dialog" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="hide" aria-live="polite"></div>
+
+<script src="three.min.js"></script>
+<script src="data.js"></script>
+<script src="models.js"></script>
+<script src="sfeer.js"></script>
+<script src="maps.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
