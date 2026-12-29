@@ -134,7 +134,7 @@
       for (const id in MAPS.INFO) html += `<button class="big map" data-a="fight" data-map="${id}">${MAPS.INFO[id].icon} ${MAPS.INFO[id].name}</button>`;
       html += `<p class="hint">Winst: ${euro(REWARD.win + REWARD.winPerLevel * S.level)} · Verlies: ${euro(REWARD.lose)}</p>
         <h3>Besturing</h3><p class="hint">${coarse
-    ? 'Links slepen: rijden en draaien · rechts slepen: richten · 💥 schieten · 👁 richtkijker.'
+    ? 'Links slepen: rijden en draaien · rechts slepen: richten · tik ergens of 💥: schieten · 👁 richtkijker.'
     : 'W/S rijden · A/D romp draaien · Shift vol gas · muis of pijltjes richten · klik of spatie schieten · V richtkijker · touchpad: twee vingers richten, knijpen zoomt, I keert om · Esc of rechtsklik: cursor en pauze.'}</p>`;
     }
     $('panel').innerHTML = html;
@@ -263,7 +263,7 @@
     mode = 'battle'; keys.clear(); mouseFire = touchFire = false; touchMove = { x: 0, y: 0 }; look.dx = look.dy = 0; zoomFov = 65; gunner = false;
     $('lobby').classList.add('hide'); $('reveal').classList.add('hide'); $('overlay').classList.add('hide'); $('hud').classList.remove('hide');
     $('enemyName').textContent = `Vijand (niveau ${S.level}): ${eb.hull === eb.turret && eb.turret === eb.barrel ? TANKS[eb.hull].name : 'eigenbouw ' + TANKS[eb.hull].name}`;
-    $('hint').textContent = coarse ? 'Links: rijden · rechts: richten · 💥 schieten' : 'Klik voor muisbesturing · WASD rijden · klik/spatie schieten · V richtkijker · Esc pauze';
+    $('hint').textContent = coarse ? 'Links: rijden · rechts: richten · tik of 💥: schieten' : 'Klik voor muisbesturing · WASD rijden · klik/spatie schieten · V richtkijker · Esc pauze';
     resize();
   }
   function endBattle() {
@@ -644,6 +644,18 @@
   }
   touchZone($('t-left'), (dx, dy) => { const m = Math.min(1, Math.hypot(dx, dy) / 55), a = Math.atan2(dy, dx); touchMove = { x: Math.cos(a) * m, y: Math.sin(a) * m }; }, () => { touchMove = { x: 0, y: 0 }; }, true);
   touchZone($('t-right'), (dx, dy, mx, my) => { look.dx += mx * 1.6; look.dy += my * 1.6; }, null, false);
+  // een korte tik waar dan ook op het speelveld is ook een schot, zelfs tijdens rijden of richten
+  const taps = new Map();
+  for (const zone of [$('t-left'), $('t-right')]) {
+    zone.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') taps.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, time: ev.timeStamp }); });
+    zone.addEventListener('pointercancel', ev => taps.delete(ev.pointerId));
+    zone.addEventListener('pointerup', ev => {
+      const tap = taps.get(ev.pointerId);
+      taps.delete(ev.pointerId);
+      if (!tap || ev.timeStamp - tap.time > 300 || Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) > 12) return;
+      if (B && !B.paused && !B.over && B.countdown <= 0) fire(B.player);
+    });
+  }
   const fireButton = $('fire');
   fireButton.addEventListener('pointerdown', ev => { ev.preventDefault(); touchFire = true; fireButton.setPointerCapture(ev.pointerId); });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) fireButton.addEventListener(type, () => { touchFire = false; });
