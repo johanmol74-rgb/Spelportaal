@@ -271,7 +271,7 @@
     B.over = true;
     B.scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();
-      for (const m of [].concat(o.material || [])) if (m.map) { m.map.dispose(); m.dispose(); }
+      for (const m of [].concat(o.material || [])) if (m.map && !m.map.userData.shared) { m.map.dispose(); m.dispose(); }
     });
     B = null;
     if (document.pointerLockElement) document.exitPointerLock();
