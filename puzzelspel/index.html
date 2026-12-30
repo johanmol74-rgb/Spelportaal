@@ -902,10 +902,13 @@ function buildMenu() {
 }
 
 $('#btn-menu').onclick = toMenu;
-function toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement); }
+const screenDoc = window.frameElement ? parent.document : document;   // in de portal is de portal zelf volledig scherm
+function toggleFullscreen() { if (screenDoc.fullscreenElement) screenDoc.exitFullscreen(); else (screenDoc.documentElement.requestFullscreen || (() => {})).call(screenDoc.documentElement); }
 $('#btn-full').onclick = toggleFullscreen;
 $('#menu-full').onclick = toggleFullscreen;
-document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement, b = $('#menu-full'); b.setAttribute('aria-pressed', on); b.textContent = on ? '⛶ Volledig scherm: aan' : '⛶ Volledig scherm'; });
+function showFullscreen() { const on = !!screenDoc.fullscreenElement, b = $('#menu-full'); b.setAttribute('aria-pressed', on); b.textContent = on ? '⛶ Volledig scherm: aan' : '⛶ Volledig scherm'; }
+document.addEventListener('fullscreenchange', showFullscreen);
+showFullscreen();
 $('#reset-progress').onclick = () => { if (confirm('Alle voortgang wissen?')) { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(DONE_KEY); localStorage.removeItem(WEAPON_KEY); unlocked = 0; buildMenu(); } };
 
 function frame(now) {

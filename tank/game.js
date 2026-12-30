@@ -572,8 +572,9 @@
     else if (a === 'view') gunner = !gunner;
     else if (a === 'sound') { soundOn = !soundOn; localStorage.setItem('spellenwereld.tank.sound', soundOn ? '1' : '0'); updateSoundButtons(); }
     else if (a === 'full') {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => toast('Volledig scherm lukt niet'));
+      const d = window.frameElement ? parent.document : document;   // in de portal is de portal zelf volledig scherm
+      if (d.fullscreenElement) d.exitFullscreen();
+      else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => toast('Volledig scherm lukt niet'));
     }
   });
   addEventListener('keydown', ev => {

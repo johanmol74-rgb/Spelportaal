@@ -509,7 +509,7 @@ function applyLoad() {
 
 // ===== klik-afhandeling (alles via data-a) =====
 function toggleFull() {
-  const d = document, de = d.documentElement;
+  const d = window.frameElement ? parent.document : document, de = d.documentElement;   // in de portal is de portal zelf volledig scherm
   if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
   else { const f = de.requestFullscreen || de.webkitRequestFullscreen; if (f) { const r = f.call(de); if (r && r.catch) r.catch(() => {}); } }
 }

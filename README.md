@@ -6,6 +6,8 @@ Een portal voor kleine browserspellen:
 - [Bouw je Dierentuin](dierentuin/): bouw een dierentuin en wandel er rond.
 - [Bouw je Tank](tank/): open kisten, combineer romp, toren en loop en versla de AI-tank. In het gevecht rijd je met W/S, draai je de romp met A/D en schiet je met een klik of spatie.
 
+Met de knop **⛶ Volledig scherm** in de portal blijf je ook tijdens de spellen en bij het terugkeren naar de portal in volledig scherm. Spellen openen dan in een frame binnen de portal; een nieuw spel moet daarom ook zo werken en voor een eigen schermknop de portal (`parent.document`) gebruiken. Esc verlaat volledig scherm (dat bepaalt de browser), het spel blijft dan open.
+
 Start lokaal een statische webserver in de hoofdmap, bijvoorbeeld met `py -m http.server 8000`, en open `http://localhost:8000/`. De spellen werken ook op GitHub Pages onder het repository-subpad.
 
 In de 3D-wandelweergave zijn de basisbedieningen gelijk: WASD beweegt, Shift laat je rennen, de muis of pijltjestoetsen kijken rond en Esc of rechtsklik geeft de cursor terug. Op een touchscreen beweeg je links en kijk je rechts. Met twee vingers op het touchpad kijk je rond, knijpen zoomt en I keert de richting om.

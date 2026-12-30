@@ -24,10 +24,15 @@
   .controls { padding: 22px 26px; border: 1px solid #ffffff18; border-radius: 18px; background: #0003; }
   .controls h2 { margin: 0 0 8px; font-size: 1.1rem; }
   .controls p { margin: 0; color: #b6c4c6; line-height: 1.7; }
+  .fullscreen { float: right; padding: 10px 16px; border: 1px solid #a7e4c3; border-radius: 12px; background: #0003; color: #a7e4c3; font: 750 .95rem system-ui, sans-serif; cursor: pointer; }
+  .fullscreen:focus-visible { outline: 3px solid #a7e4c3; outline-offset: 4px; }
+  .game-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #101923; }
+  [hidden] { display: none; }
 </style>
 </head>
 <body>
 <main>
+  <button class="fullscreen" id="fullscreen" type="button" aria-pressed="false">⛶ Volledig scherm</button>
   <div class="eyebrow">Welkom in de spellenwereld</div>
   <h1>Kies je avontuur.</h1>
   <p class="intro">Bouw je eigen wereld of probeer te ontsnappen. Welk spel speel jij vandaag?</p>
@@ -56,5 +61,79 @@
     <p>WASD om te lopen, Shift om te rennen en de muis of pijltjestoetsen om rond te kijken. Op een touchscreen beweeg je links en kijk je rechts. Spelspecifieke acties staan in het spel zelf.</p>
   </section>
 </main>
+<script>
+// Navigeren beëindigt volledig scherm, dus dan opent een spel in een frame binnen de portal.
+(() => {
+  const root = document.documentElement, main = document.querySelector('main'), button = document.getElementById('fullscreen'), title = document.title;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const isPortal = url => url.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '');
+  let frame = null, game = 0, home = null;
+
+  if (!request) button.hidden = true;
+  button.onclick = () => {
+    if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const result = request.call(root); if (result) result.catch(() => {}); }
+  };
+  function fullscreenChanged() {
+    button.setAttribute('aria-pressed', isFull());
+    button.textContent = isFull() ? '⛶ Volledig scherm verlaten' : '⛶ Volledig scherm';
+    if (frame && frame.contentDocument) frame.contentDocument.dispatchEvent(new Event('fullscreenchange'));
+  }
+  document.addEventListener('fullscreenchange', fullscreenChanged);
+  document.addEventListener('webkitfullscreenchange', fullscreenChanged);
+
+  function openGame(url) {
+    frame = document.createElement('iframe');
+    frame.className = 'game-frame';
+    frame.allow = 'fullscreen; autoplay';
+    frame.addEventListener('load', frameLoaded);
+    frame.src = url;
+    main.hidden = true;
+    document.body.append(frame);
+    home = window.navigation && navigation.currentEntry.key;
+    history.pushState({ game: ++game }, '');
+  }
+  function frameLoaded() {
+    const view = this.contentWindow;
+    if (view.location.href === 'about:blank') {
+      if (this.dataset.closing) removeFrame();
+    } else if (isPortal(view.location)) closeGame();
+    else {
+      view.document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (link && isPortal(new URL(link.href))) { event.preventDefault(); closeGame(); }
+      });
+      document.title = view.document.title;
+      view.focus();
+    }
+  }
+  function closeGame() {
+    if (!frame || frame.dataset.closing) return;
+    frame.dataset.closing = 'true';
+    // Eerst leegmaken, zodat het spel nog kan opslaan (beforeunload).
+    frame.contentWindow.location.replace('about:blank');
+  }
+  function removeFrame() {
+    frame.remove();
+    frame = null;
+    main.hidden = false;
+    document.title = title;
+    // history.back() is niet genoeg als het spel zelf van pagina is gewisseld (dierenshow).
+    if (history.state && history.state.game === game) {
+      if (home) navigation.traverseTo(home);
+      else history.back();
+    }
+  }
+  addEventListener('popstate', () => { if (!(history.state && history.state.game === game)) closeGame(); });
+
+  document.querySelector('.games').addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || !isFull() || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    openGame(link.href);
+  });
+})();
+</script>
 </body>
 </html>
