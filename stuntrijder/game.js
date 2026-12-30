@@ -228,7 +228,7 @@
       opponent = { name: driver.name, total: ai.total, at: ai.position, model: ref, bonus: driver.bonus };
     } else if (S.opp === 'spook' && S.ghosts[id]) {
       const g = S.ghosts[id];
-      opponent = { name: 'Spookauto', total: g.time, at: t => sample(g.frames, t, 20), model: WORLD.carModel(CARS[g.car] ? g.car : carId, '#dfe8ff', true), bonus: 60 };
+      opponent = { name: 'Spookauto', total: g.time, at: t => sample(g.frames, t, GHOST_RATE), model: WORLD.carModel(CARS[g.car] ? g.car : carId, '#dfe8ff', true), bonus: 60 };
     }
     if (opponent) scene.add(opponent.model.root);
     const blobs = coarse ? [world.blob(), opponent ? world.blob() : null] : [];
@@ -313,13 +313,14 @@
 
   // ===== opnemen en terugspelen =====
   const round = v => Math.round(v * 1000) / 1000;
+  const GHOST_RATE = 10;
   function record() {
     const st = R.st, o = R.model.root;
     WORLD.orient(o, st.pos, st.fwd, st.up);
     const frame = [...o.position.toArray(), ...o.quaternion.toArray()].map(round);
     frame.push(round(st.s), round(st.v), round(st.steer), round(st.rpm));
     R.frames.push(frame);
-    if (R.frames.length % 3 === 1) R.ghostFrames.push(frame.slice(0, 8));
+    if (R.frames.length % (30 / GHOST_RATE) === 1) R.ghostFrames.push(frame.slice(0, 8));
   }
 
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
