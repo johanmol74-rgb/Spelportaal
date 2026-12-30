@@ -1,0 +1,11 @@
+{
+  "name": "Stuntrijder",
+  "short_name": "Stuntrijder",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#1d3b24",
+  "theme_color": "#1d3b24",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

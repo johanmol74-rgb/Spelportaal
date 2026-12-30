@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d3b24">
+<title>Stuntrijder</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="menu">
+  <header>
+    <a class="portal-link" href="../">← Alle spellen</a>
+    <div class="pill" id="money">€0</div>
+    <span class="sp"></span>
+    <button data-a="sound" id="msound" aria-label="Geluid aan of uit">🔊</button>
+    <button data-a="full" aria-label="Volledig scherm">⛶</button>
+  </header>
+  <main>
+    <h1>🏎️ Stuntrijder</h1>
+    <nav class="tabs">
+      <button data-a="tab" data-id="race">🏁 Racen</button>
+      <button data-a="tab" data-id="build">🔧 Bouwen</button>
+      <button data-a="shop">🛒 Winkel</button>
+      <button data-a="tab" data-id="help">❓ Uitleg</button>
+    </nav>
+    <div id="panel"></div>
+  </main>
+</div>
+
+<div id="editor" class="hide">
+  <canvas id="ed" aria-label="Baaneditor"></canvas>
+  <div id="ehud">
+    <button data-a="menu">☰ Menu</button>
+    <a class="portal-link" href="../">← Alle spellen</a>
+    <button data-a="shop">🛒 Winkel</button>
+    <button data-a="test" class="go">▶ Proefrit</button>
+    <button data-a="save">💾 Opslaan</button>
+    <button data-a="share">📤 Delen</button>
+    <button data-a="files">📂 Banen</button>
+    <select id="eland" aria-label="Landschap"></select>
+    <button data-a="undo" aria-label="Ongedaan maken">↶</button>
+    <button data-a="clear" aria-label="Alles wissen">🧹</button>
+    <button data-a="zin" aria-label="Inzoomen">＋</button>
+    <button data-a="zout" aria-label="Uitzoomen">－</button>
+    <button data-a="full" aria-label="Volledig scherm">⛶</button>
+    <div id="estatus" aria-live="polite"></div>
+  </div>
+  <div id="place" class="hide"></div>
+  <div id="bar"></div>
+</div>
+
+<div id="race" class="hide">
+  <canvas id="cv3"></canvas>
+  <div id="hud">
+    <div id="clockbox"><div id="time">0:00.00</div><div id="delta"></div><div id="penalty"></div></div>
+    <canvas id="map" width="150" height="150" aria-label="Kaart van de baan"></canvas>
+    <div id="dash"><b id="speed">0</b><small>km/u</small><span id="gear">1</span><div id="rpm"><i></i></div></div>
+    <div id="rbuttons">
+      <button data-a="pause" aria-label="Pauze">⏸</button>
+      <button data-a="camera" aria-label="Camera wisselen">📷</button>
+      <button data-a="retry" aria-label="Opnieuw starten">🔁</button>
+      <button data-a="sound" aria-label="Geluid aan of uit">🔊</button>
+      <button data-a="full" aria-label="Volledig scherm">⛶</button>
+    </div>
+    <div id="count" aria-live="assertive"></div>
+    <div id="tsteer" class="touch" aria-label="Sturen"><span>◀</span><span>▶</span></div>
+    <div id="tbrake" class="touch" aria-label="Remmen">▼<small>rem</small></div>
+    <div id="tgas" class="touch" aria-label="Gas">▲<small>gas</small></div>
+    <button id="tup" class="touch" aria-label="Opschakelen">＋</button>
+    <button id="tdown" class="touch" aria-label="Terugschakelen">－</button>
+  </div>
+  <div id="replaybar" class="hide">
+    <button data-a="rplay" id="rplay">⏸</button>
+    <button data-a="rspeed" id="rspeed">1×</button>
+    <input type="range" id="rseek" min="0" step="0.01" value="0" aria-label="Positie in de herhaling">
+    <span id="rtime"></span>
+    <button data-a="camera">📷</button>
+    <button data-a="rstop" class="no">✖</button>
+  </div>
+  <div id="overlay" class="hide"><div id="rpanel" role="dialog" aria-modal="true"></div></div>
+</div>
+
+<div id="modal" class="hide"><div id="mbox" role="dialog" aria-modal="true"></div></div>
+<div id="toast" aria-live="polite"></div>
+
+<script src="three.min.js"></script>
+<script src="data.js"></script>
+<script src="track.js"></script>
+<script src="physics.js"></script>
+<script src="world3d.js"></script>
+<script src="audio.js"></script>
+<script src="editor.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
