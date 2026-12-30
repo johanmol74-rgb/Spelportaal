@@ -87,6 +87,7 @@ body.walk.build3d #bar{display:flex!important;z-index:5}
 #v3build{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(var(--v3hud,58px) + 50px);z-index:4}
 #v3buildinfo{position:absolute;left:50%;bottom:calc(156px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90%;padding:6px 10px;border-radius:10px;background:#000c;text-align:center;font-size:14px;pointer-events:none;z-index:4}
 #v3action{position:absolute;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;z-index:4}
+#v3rotate{position:absolute;left:calc(50% + 74px);bottom:calc(95px + env(safe-area-inset-bottom));min-height:48px;z-index:4;white-space:nowrap}
 body.build3d #v3hint{bottom:calc(214px + env(safe-area-inset-bottom));font-size:12px}
 body.build3d #cross{display:block;color:#fff}
 

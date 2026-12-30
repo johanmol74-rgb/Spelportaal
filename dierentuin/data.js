@@ -36,14 +36,14 @@ const ITEMS = {
   heg_bloei:  { cat: 'bouw',  name: 'Bloeiende heg',   emoji: '🌺', price: 35, kind: 'obj', info: 'Heg met roze bloemen. Houdt dieren binnen.' },
   heg_herfst: { cat: 'bouw',  name: 'Herfstheg',       emoji: '🍂', price: 35, kind: 'obj', info: 'Heg met oranje herfstblad. Houdt dieren binnen.' },
   bloem:      { cat: 'decor', name: 'Bloemen',    emoji: '🌸', price: 15,  kind: 'obj', deco: 0.5 },
-  boom:       { cat: 'decor', name: 'Boom',       emoji: '🌳', price: 30,  kind: 'obj', deco: 1 },
+  boom:       { cat: 'decor', name: 'Boom',       emoji: '🌳', price: 30,  kind: 'obj', deco: 1, size: [2, 2] },   // size = [breed, diep] in tegels, passend bij het 3D-model
   bank:       { cat: 'decor', name: 'Bankje',     emoji: '🪑', price: 40,  kind: 'obj', deco: 1 },
   lantaarn:   { cat: 'decor', name: 'Lantaarn',   emoji: '🏮', price: 60,  kind: 'obj', deco: 1.5 },
-  fontein:    { cat: 'decor', name: 'Fontein',    emoji: '⛲', price: 250, kind: 'obj', deco: 6 },
+  fontein:    { cat: 'decor', name: 'Fontein',    emoji: '⛲', price: 250, kind: 'obj', deco: 6, size: [2, 2] },
   standbeeld: { cat: 'decor', name: 'Standbeeld', emoji: '🗿', price: 600, kind: 'obj', deco: 12 },
-  slide:      { cat: 'speel', name: 'Glijbaan',   emoji: '🛝', price: 500,  kind: 'obj', deco: 4,  income: 3 },
-  carrousel:  { cat: 'speel', name: 'Draaimolen', emoji: '🎠', price: 800,  kind: 'obj', deco: 6,  income: 5 },
-  reuzenrad:  { cat: 'speel', name: 'Reuzenrad',  emoji: '🎡', price: 2500, kind: 'obj', deco: 15, income: 12 }
+  slide:      { cat: 'speel', name: 'Glijbaan',   emoji: '🛝', price: 500,  kind: 'obj', deco: 4,  income: 3,  size: [3, 2] },
+  carrousel:  { cat: 'speel', name: 'Draaimolen', emoji: '🎠', price: 800,  kind: 'obj', deco: 6,  income: 5,  size: [3, 3] },
+  reuzenrad:  { cat: 'speel', name: 'Reuzenrad',  emoji: '🎡', price: 2500, kind: 'obj', deco: 15, income: 12, size: [4, 1] }
 };
 // alles wat als hek werkt (houdt dieren binnen). d2 = tekenstijl in 2D, post/layers = 3D-vorm
 // d2.lines: [kleur, breedte] van onder naar boven; d2.post: [kleur, breedte, hoogte]; d2.round: ronde paal

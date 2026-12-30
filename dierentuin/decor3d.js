@@ -112,6 +112,7 @@ const DECOR3D = (function () {
       box(seg, 0, 0, 0, L, 0.03, 0.3, yellow); for (const s of [-1, 1]) box(seg, 0, 0.04, s * 0.15, L, 0.07, 0.025, orange);
       px = x; py = y;
     }
+    g.children.forEach(c => { c.position.x -= 0.21; });   // toren + glijbaan samen in het midden van het plaatsvlak
     return g;
   }
   function paard(col, mane) {
@@ -174,12 +175,14 @@ const DECOR3D = (function () {
     }
     return null;
   }
-  function build(id, x, y) {
+  // rot (0-3 kwartslagen met de klok mee) legt de stand vast; zonder rot kiest het model zelf een stand
+  function build(id, x, y, rot) {
     const f = B[id]; if (!f) return null;
     const r = rng(((Math.floor(x) * 73856093) ^ (Math.floor(y) * 19349663)) % 2147483646 + 1), inner = f(r), g = new THREE.Group(); g.add(inner);
     inner.rotation.y = Math.floor(r() * 4) * Math.PI / 2 + (id === 'boom' || id === 'bloem' ? r() * 6.28 : 0);
     if (id === 'bank') { const a = faceToPath(Math.floor(x), Math.floor(y)); if (a !== null) inner.rotation.y = a; }
-    const s = SCALE[id], v = id === 'boom' ? 0.88 + r() * 0.28 : 1; g.scale.set(s[0] * v, s[1] * v, s[2] * v);
+    if (rot != null) inner.rotation.y = -rot * Math.PI / 2;
+    const s = SCALE[id], v = id === 'boom' ? 0.88 + r() * 0.28 : 1; inner.scale.set(s[0] * v, s[1] * v, s[2] * v);   // op inner: de maten draaien mee
     if (inner.userData.anim) g.userData.anim = inner.userData.anim;
     g.userData.h = H[id] * v; return g;
   }

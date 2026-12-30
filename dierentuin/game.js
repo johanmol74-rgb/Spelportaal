@@ -58,11 +58,11 @@ function creHTML(id, size) {
 
 // ===== spelstatus =====
 let S;
-function newState() { return { money: START_MONEY, inv: { pad: 5 }, owned: {}, land: 0, landPurchases: 0, floor: {}, obj: {}, animals: [], seen: false, caught: 0, title: 0, entY: ENT_Y0, ver: 2 }; }
+function newState() { return { money: START_MONEY, inv: { pad: 5 }, owned: {}, land: 0, landPurchases: 0, floor: {}, obj: {}, rot: {}, animals: [], seen: false, caught: 0, title: 0, entY: ENT_Y0, ver: 2 }; }
 // oudere spellen (wereld van 40x40, terrein vanaf tegel 16) verplaatsen naar het midden van de nieuwe, grotere wereld
 function shiftSave(s, d) {
   const sh = m => { const o = {}; for (const k in (m || {})) { const [x, y] = k.split(',').map(Number); o[(x + d) + ',' + (y + d)] = m[k]; } return o; };
-  s.floor = sh(s.floor); s.obj = sh(s.obj); (s.animals || []).forEach(a => { a.x += d; a.y += d; if (a.tx != null) { a.tx += d; a.ty += d; } }); s.entY = (s.entY || 23) + d; s.ver = 2; return s;
+  s.floor = sh(s.floor); s.obj = sh(s.obj); s.rot = sh(s.rot); (s.animals || []).forEach(a => { a.x += d; a.y += d; if (a.tx != null) { a.tx += d; a.ty += d; } }); s.entY = (s.entY || 23) + d; s.ver = 2; return s;
 }
 function load() { try { let j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!j) return null; if (!(j.ver >= 2)) j = shiftSave(j, LAND_BASE - 16); const state = Object.assign(newState(), j); if (!Number.isInteger(j.landPurchases)) state.landPurchases = state.land; return state; } catch (e) { return null; } }
 let resetting = false;
@@ -83,7 +83,39 @@ moveEntrance();
 const land = () => ({ x0: LAND_BASE - 2 * S.land, y0: LAND_BASE - 2 * S.land, w: 8 + 4 * S.land, h: 8 + 4 * S.land });
 function inLand(x, y) { const L = land(); return x >= L.x0 && y >= L.y0 && x < L.x0 + L.w && y < L.y0 + L.h; }
 const floorAt = (x, y) => S.floor[key(x, y)] || 'gras';
-const objAt = (x, y) => (x === ENT.x && y === ENT.y) ? 'ingang' : (S.obj[key(x, y)] || null);
+
+// ===== plaatsvlakken =====
+// S.obj bewaart elk voorwerp op zijn ankervakje; grotere modellen bezetten vanaf daar meer vakjes, draaiend (0-3 kwartslagen met de klok mee) om het anker
+const sizeOf = id => (ITEMS[id] && ITEMS[id].size) || null;
+const rotatable = id => !!ITEMS[id] && (ITEMS[id].cat === 'decor' || ITEMS[id].cat === 'speel');
+function footprint(id, x, y, rot) {
+  const [w, d] = sizeOf(id) || [1, 1];
+  let x0 = -Math.floor((w - 1) / 2), x1 = x0 + w - 1, y0 = -Math.floor((d - 1) / 2), y1 = y0 + d - 1;
+  for (let i = 0; i < (rot || 0); i++) [x0, x1, y0, y1] = [-y1, -y0, x0, x1];
+  return { x: x + x0, y: y + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+function cellsOf(r) { const c = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) c.push([x, y]); return c; }
+const rectOf = k => { const [x, y] = k.split(',').map(Number); return footprint(S.obj[k], x, y, S.rot[k]); };
+let occ = null;   // vakje -> ankersleutel van grote voorwerpen; leegmaken (null) als S.obj verandert
+function occupancy() {
+  if (!occ) { occ = new Map(); for (const k in S.obj) if (sizeOf(S.obj[k])) for (const [x, y] of cellsOf(rectOf(k))) occ.set(key(x, y), k); }
+  return occ;
+}
+const anchorAt = (x, y) => { const k = key(x, y); return S.obj[k] ? k : occupancy().get(k) || null; };
+const objAt = (x, y) => { if (x === ENT.x && y === ENT.y) return 'ingang'; const k = anchorAt(x, y); return k ? S.obj[k] : null; };
+// afstand van een punt tot het dichtstbijzijnde vakje van een voorwerp
+function objDist(k, px, py) { const r = rectOf(k); return Math.hypot(px - Math.max(r.x + 0.5, Math.min(r.x + r.w - 0.5, px)), py - Math.max(r.y + 0.5, Math.min(r.y + r.h - 0.5, py))); }
+// grote voorwerpen uit oudere spellen hebben nog geen draaiing: kies de stand die het minst overlapt
+(function () {
+  const big = Object.keys(S.obj).filter(k => sizeOf(S.obj[k])), used = new Set();
+  const claim = k => cellsOf(rectOf(k)).forEach(([x, y]) => used.add(key(x, y)));
+  big.filter(k => S.rot[k] !== undefined).forEach(claim);
+  for (const k of big.filter(k => S.rot[k] === undefined)) {
+    const [ax, ay] = k.split(',').map(Number);
+    const bad = rot => cellsOf(footprint(S.obj[k], ax, ay, rot)).filter(([x, y]) => { const c = key(x, y); return !inLand(x, y) || (x === ENT.x && y === ENT.y) || (c !== k && !!S.obj[c]) || used.has(c); }).length;
+    const scores = [0, 1, 2, 3].map(bad); S.rot[k] = scores.indexOf(Math.min(...scores)); claim(k);
+  }
+})();
 const isPath = (x, y) => { const o = objAt(x, y); return o === 'pad' || o === 'ingang'; };
 const isFence = (x, y) => { const o = objAt(x, y); return !!o && Object.prototype.hasOwnProperty.call(FENCES, o); };
 const isSolid = (x, y) => { const o = objAt(x, y); return !!o && o !== 'pad'; };
@@ -114,8 +146,10 @@ function popup(x, y, txt, color) { texts.push({ x, y, txt, color: color || '#ffe
 
 // ===== plaatsen =====
 let placing = null, ghost = null, paint = true, remove = false, lastPaint = '', worldVer = 0, walking = false, spaceDown = false;
+let placeRot = null;   // null = niet zelf gedraaid (bankjes kijken dan naar het pad)
+function rotatePlacing() { if (placing && rotatable(placing)) placeRot = ((placeRot || 0) + 1) % 4; }
 function startPlacing(id) {
-  remove = false; placing = id; closeInfo();
+  remove = false; placing = id; placeRot = null; closeInfo();
   const t = toTile(W / 2, H / 2 - 40); ghost = { x: t.x, y: t.y };
   if (!inLand(ghost.x, ghost.y)) { const L = land(); ghost = { x: L.x0 + (L.w >> 1), y: L.y0 + (L.h >> 1) }; }
   uiDirty = true;
@@ -129,8 +163,10 @@ function canPlace(id, x, y) {
   if (!inLand(x, y)) return 'Dit stuk grond is niet van jou';
   const d = defOf(id);
   if (d.kind === 'floor') return floorAt(x, y) === d.floor ? 'Hier ligt deze vloer al' : '';
-  if (objAt(x, y)) return 'Hier staat al iets';
-  if ((ANIMALS[id] || d.kind === 'animal') && tileTaken(x, y, null)) return 'Hier staat al een dier';
+  const cells = cellsOf(footprint(id, x, y, placeRot));
+  if (cells.some(([cx, cy]) => !inLand(cx, cy))) return 'Past niet: een deel ligt buiten je grond';
+  if (cells.some(([cx, cy]) => objAt(cx, cy))) return 'Hier staat al iets';
+  if ((ANIMALS[id] || d.kind === 'animal' || sizeOf(id)) && cells.some(([cx, cy]) => tileTaken(cx, cy, null))) return 'Hier staat al een dier';
   return '';
 }
 function place(id, x, y) {
@@ -140,14 +176,17 @@ function place(id, x, y) {
   const d = defOf(id);
   if (d.kind === 'floor') S.floor[key(x, y)] = d.floor;
   else if (d.kind === 'animal' || ANIMALS[id]) S.animals.push({ id, x: x + 0.5, y: y + 0.5, stress: 0, loose: false, wait: rnd(0.5, 2), rt: 0, contained: true });
-  else S.obj[key(x, y)] = id;
+  else {
+    const k = key(x, y); S.obj[k] = id; occ = null;
+    if (sizeOf(id) || (rotatable(id) && placeRot !== null)) S.rot[k] = placeRot || 0; else delete S.rot[k];
+  }
   if (--S.inv[id] <= 0) { delete S.inv[id]; stopPlacing(); }
   worldVer++; uiDirty = true; return true;
 }
 function removeAt(x, y) {
   if (!inLand(x, y)) return;
-  const o = S.obj[key(x, y)];
-  if (o) { S.money += Math.floor((ITEMS[o].price || 0) / 2); delete S.obj[key(x, y)]; popup(x + 0.5, y + 0.5, '+' + fmt((ITEMS[o].price || 0) / 2)); }
+  const k = anchorAt(x, y), o = k && S.obj[k];
+  if (o) { S.money += Math.floor((ITEMS[o].price || 0) / 2); delete S.obj[k]; delete S.rot[k]; occ = null; popup(x + 0.5, y + 0.5, '+' + fmt((ITEMS[o].price || 0) / 2)); }
   else if (S.floor[key(x, y)]) delete S.floor[key(x, y)];
   worldVer++;
 }
@@ -179,7 +218,7 @@ cv.addEventListener('pointermove', e => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) p.moved = true;
   if (p.moved) {
-    if (placing && paint && !(e.buttons & 2) && !spaceDown) paintAt(e.clientX, e.clientY);
+    if (placing && paint && !(e.buttons & 2) && !spaceDown) paintAt(e.clientX, e.clientY, true);
     else { cam.x += dx; cam.y += dy; }
   }
   p.x = e.clientX; p.y = e.clientY;
@@ -191,9 +230,11 @@ const endPtr = e => {
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
-function paintAt(sx, sy) {
+function paintAt(sx, sy, dragging) {
   const t = toTile(sx, sy), k = key(t.x, t.y); if (k === lastPaint) return; lastPaint = k;
-  ghost = { x: t.x, y: t.y }; if (placing) place(placing, t.x, t.y);
+  ghost = { x: t.x, y: t.y };
+  // slepen met een groot voorwerp: overlappende vakjes stil overslaan in plaats van steeds een foutmelding
+  if (placing && !(dragging && sizeOf(placing) && canPlace(placing, t.x, t.y))) place(placing, t.x, t.y);
 }
 function tap(sx, sy) {
   const t = toTile(sx, sy);
@@ -212,6 +253,7 @@ addEventListener('keydown', e => {
   if (!$('#modal').classList.contains('hide')) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeModal(); } return; }
   if (walking) return;
   if (e.key === 'Enter') confirmPlace();
+  else if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) rotatePlacing();
   else if (e.key === 'Escape') { stopPlacing(); closeInfo(); }
   else if (placing && ghost && e.key.startsWith('Arrow')) { e.preventDefault(); ghost.x += (e.key === 'ArrowRight') - (e.key === 'ArrowLeft'); ghost.y += (e.key === 'ArrowDown') - (e.key === 'ArrowUp'); }
 });
@@ -245,7 +287,7 @@ function renderBar() {
   if (placing) {
     pl.classList.remove('hide');
     const d = defOf(placing);
-    pl.innerHTML = `<div id="phint"></div><div class="row"><button data-a="ok" class="go">✔ Plaats (Enter)</button><button data-a="paint" class="alt">${paint ? '🖱️ Klik plaatst direct: AAN' : '🖱️ Klik plaatst direct: uit'}</button><button data-a="cancel" class="no">✖ Stop</button></div>`;
+    pl.innerHTML = `<div id="phint"></div><div class="row"><button data-a="ok" class="go">✔ Plaats (Enter)</button>${rotatable(placing) ? '<button data-a="rot" class="alt">🔄 Draai (R)</button>' : ''}<button data-a="paint" class="alt">${paint ? '🖱️ Klik plaatst direct: AAN' : '🖱️ Klik plaatst direct: uit'}</button><button data-a="cancel" class="no">✖ Stop</button></div>`;
   } else if (remove) {
     pl.classList.remove('hide');
     pl.innerHTML = `<div id="phint">🗑️ Tik op iets om het te slopen (je krijgt de helft terug). Tik op een dier om het terug te zetten.</div><div class="row"><button data-a="cancel" class="no">✖ Klaar</button></div>`;
@@ -260,7 +302,8 @@ function updateHint() {
     const f = floorAt(ghost.x, ghost.y);
     if (f !== ANIMALS[placing].habitat) extra = `<div class="warn">⚠ Hier ligt ${FLOORS[f].name}; dit dier hoort op ${FLOORS[ANIMALS[placing].habitat].name}</div>`;
   }
-  el.innerHTML = `${d.emoji || ''} <b>${d.name}</b> ×${S.inv[placing]} ` + (err ? `<span class="bad">· ${err}</span>` : (paint ? '<span class="ok">· klik/tik op de kaart om te plaatsen (slepen = meerdere)</span>' : '<span class="ok">· klik/tik op de kaart, daarna ✔</span>')) + extra;
+  const size = sizeOf(placing) ? footprint(placing, 0, 0, placeRot) : null;
+  el.innerHTML = `${d.emoji || ''} <b>${d.name}</b> ×${S.inv[placing]} ` + (size ? `(${size.w}×${size.h} tegels) ` : '') + (err ? `<span class="bad">· ${err}</span>` : (paint ? '<span class="ok">· klik/tik op de kaart om te plaatsen (slepen = meerdere)</span>' : '<span class="ok">· klik/tik op de kaart, daarna ✔</span>')) + extra;
 }
 
 // ===== modals =====
@@ -394,7 +437,7 @@ function endFight(win) {
 const SLIDES = [
   ['🦁🐘🦒', 'Welkom!', 'Je hebt een klein stuk grond. Bouw de beroemdste dierentuin van het universum!'],
   ['🟫🚧🌳', 'Bouwen', 'Koop spullen in de 🛒 winkel. Er komt een vierkantje onderin beeld. Tik erop, tik op de kaart waar het moet staan en druk op ✔ (of Enter).'],
-  ['🚶🧱🌳', 'Bouwen in 3D', 'Kies 🚶 3D en daarna 🧱 Bouwen. Kies iets uit je voorraad; op een computer gaat de muisbesturing dan aan. Richt met het midden op de grond en klik of tik op het vak om te plaatsen. Met de prullenbak verwijder je iets. Rechtsklik geeft de cursor terug; stop met Esc of ✖ Einde bouwen.'],
+  ['🚶🧱🌳', 'Bouwen in 3D', 'Kies 🚶 3D en daarna 🧱 Bouwen. Kies iets uit je voorraad; op een computer gaat de muisbesturing dan aan. Richt met het midden op de grond en klik of tik op het vak om te plaatsen. Met de prullenbak verwijder je iets. Draai decoratie en speeltoestellen met R of de knop 🔄. Rechtsklik geeft de cursor terug; stop met Esc of ✖ Einde bouwen.'],
   ['🐇🚧🌱', 'Dieren en verblijven', 'Zet een dier op de juiste vloer en bouw een gesloten hek eromheen. Een dier in het verkeerde verblijf kan ontsnappen!'],
   ['🚨🦁😱', 'Ontsnapt!', 'Een ontsnapt dier jaagt je bezoekers weg. Tik snel op het dier om het te vangen en zet het in een goed verblijf.'],
   ['🚶👧💰', 'Geld verdienen', 'Bezoekers lopen over je paden vanaf de ingang 🚪. Hoe beter je dierentuin, hoe meer bezoekers en geld.'],
@@ -440,6 +483,7 @@ function cleanSave(j) {
   out.owned = {}; for (const k in (s.owned || {})) if (s.owned[k] && (k === 'jeep' || own(PLANETS, k))) out.owned[k] = true;
   out.floor = {}; for (const k in (s.floor || {})) if (/^\d+,\d+$/.test(k) && typeof s.floor[k] === 'string' && own(FLOORS, s.floor[k])) out.floor[k] = s.floor[k];
   out.obj = {}; for (const k in (s.obj || {})) if (/^\d+,\d+$/.test(k) && typeof s.obj[k] === 'string' && own(ITEMS, s.obj[k]) && ITEMS[s.obj[k]].kind === 'obj') out.obj[k] = s.obj[k];
+  out.rot = {}; for (const k in out.obj) { const r = s.rot && s.rot[k]; if (Number.isInteger(r) && r >= 0 && r < 4) out.rot[k] = r; }
   out.animals = (Array.isArray(s.animals) ? s.animals : []).filter(a => a && typeof a.id === 'string' && own(ANIMALS, a.id) && isFinite(a.x) && isFinite(a.y)).slice(0, 500).map(a => ({ id: a.id, x: a.x, y: a.y, stress: num(a.stress, 0, 100, 0), loose: !!a.loose, wait: 1, rt: 0, contained: true }));
   return out;
 }
@@ -488,6 +532,7 @@ document.addEventListener('click', e => {
     case 'slot': if (placing === id) stopPlacing(); else startPlacing(id); break;
     case 'remove': if (remove) stopPlacing(); else { stopPlacing(); remove = true; closeInfo(); uiDirty = true; } break;
     case 'ok': confirmPlace(); break;
+    case 'rot': rotatePlacing(); break;
     case 'cancel': stopPlacing(); break;
     case 'paint': paint = !paint; uiDirty = true; break;
     case 'back': if (infoAnimal) { toInventory(infoAnimal); closeInfo(); toast('📦 Dier staat in je voorraad'); } break;
@@ -566,10 +611,10 @@ function route(par, tx, ty) {
 }
 function refreshPoi() {
   poi = []; const L = land(), anim = S.animals.filter(a => !a.loose);
-  const plays = Object.keys(S.obj).filter(k => ITEMS[S.obj[k]] && ITEMS[S.obj[k]].income).map(k => k.split(',').map(Number));
+  const plays = Object.keys(S.obj).filter(k => ITEMS[S.obj[k]] && ITEMS[S.obj[k]].income);
   for (let y = L.y0; y < L.y0 + L.h; y++) for (let x = L.x0; x < L.x0 + L.w; x++) {
     if (!isPath(x, y) || (x === ENT.x && y === ENT.y)) continue;
-    if (anim.some(a => Math.hypot(a.x - x - 0.5, a.y - y - 0.5) < 3.2) || plays.some(p => Math.hypot(p[0] + 0.5 - x - 0.5, p[1] + 0.5 - y - 0.5) < 2.5)) poi.push([x, y]);
+    if (anim.some(a => Math.hypot(a.x - x - 0.5, a.y - y - 0.5) < 3.2) || plays.some(k => objDist(k, x + 0.5, y + 0.5) < 2.5)) poi.push([x, y]);
   }
 }
 function calcFame() {
@@ -609,7 +654,7 @@ function updVisitor(v, dt) {
   if (v.pay <= 0 && (v.mode === 'walk' || v.mode === 'dwell')) {
     let sum = 0;
     for (const a of S.animals) if (!a.loose && Math.hypot(a.x - v.x, a.y - v.y) < 3.5) sum += ANIMALS[a.id].appeal * (a.stress > 5 ? 0.3 : 1);
-    for (const k in S.obj) { const it = ITEMS[S.obj[k]]; if (it && it.income) { const p = k.split(',').map(Number); if (Math.hypot(p[0] + 0.5 - v.x, p[1] + 0.5 - v.y) < 2.5) sum += it.income; } }
+    for (const k in S.obj) { const it = ITEMS[S.obj[k]]; if (it && it.income && objDist(k, v.x, v.y) < 2.5) sum += it.income; }
     if (sum > 0) { S.money += sum; popup(v.x, v.y - 0.4, '+' + fmt(sum)); v.pay = 3; } else v.pay = 1;
   }
 }
@@ -666,13 +711,13 @@ function draw() {
   }
   // dingen + dieren + bezoekers, gesorteerd op y
   const list = [];
-  if (objCacheVer !== worldVer || objCacheN !== Object.keys(S.obj).length) { objCache = []; for (const k in S.obj) { const o = S.obj[k]; if (o === 'pad') continue; const [x, y] = k.split(',').map(Number); objCache.push({ o, x, y }); } objCacheVer = worldVer; objCacheN = Object.keys(S.obj).length; }
-  for (const c of objCache) { const o = c.o, x = c.x, y = c.y; if (x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1) list.push({ y: y + 0.5, t: 'o', id: o, x, yy: y }); }
+  if (objCacheVer !== worldVer || objCacheN !== Object.keys(S.obj).length) { objCache = []; for (const k in S.obj) { const o = S.obj[k]; if (o === 'pad') continue;   const [x, y] = k.split(',').map(Number); objCache.push({ o, x, y, r: rectOf(k) }); } objCacheVer = worldVer; objCacheN = Object.keys(S.obj).length; }
+    for (const c of objCache) { const o = c.o, x = c.x, y = c.y; if (x >= x0 - 4 && x <= x1 + 4 && y >= y0 - 4 && y <= y1 + 4) list.push({ y: c.r.y + c.r.h - 0.5, t: 'o', id: o, x, yy: y, r: c.r }); }
   list.push({ y: ENT.y - 0.9, t: 'gate' });   // eerst tekenen, zodat bezoekers er altijd voor staan
   S.animals.forEach(a => list.push({ y: a.y, t: 'a', a })); visitors.forEach(v => list.push({ y: v.y, t: 'v', v }));
   list.sort((p, q) => p.y - q.y);
   for (const it of list) {
-    if (it.t === 'o') { if (far) { ctx.fillStyle = FENCES[it.id] ? FENCES[it.id].d2.lines[FENCES[it.id].d2.lines.length > 1 ? 1 : 0][0] : '#2e7d32'; ctx.fillRect(it.x * TILE + TILE * 0.15, it.yy * TILE + TILE * 0.15, TILE * 0.7, TILE * 0.7); } else if (FENCES[it.id]) drawFence(it.x, it.yy, it.id); else { shadow((it.x + 0.5) * TILE, (it.yy + 0.85) * TILE, TILE * 0.35); drawSprite(ctx, it.id, (it.x + 0.5) * TILE, (it.yy + 0.5) * TILE, TILE * 0.9); } }
+    if (it.t === 'o') { if (far) { ctx.fillStyle = FENCES[it.id] ? FENCES[it.id].d2.lines[FENCES[it.id].d2.lines.length > 1 ? 1 : 0][0] : '#2e7d32'; ctx.fillRect(it.r.x * TILE + TILE * 0.15, it.r.y * TILE + TILE * 0.15, (it.r.w - 0.3) * TILE, (it.r.h - 0.3) * TILE); } else if (FENCES[it.id]) drawFence(it.x, it.yy, it.id); else drawObject(it.id, it.r); }
     else if (it.t === 'gate') { ctx.font = Math.round(TILE * 0.9) + 'px ' + EMOJI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText('🚪', (ENT.x + 0.5) * TILE, (ENT.y + 0.5) * TILE); }
     else if (it.t === 'a') {
       const a = it.a, A = ANIMALS[a.id], px = a.x * TILE, py = a.y * TILE;
@@ -685,20 +730,35 @@ function draw() {
   }
   // spook van het te plaatsen ding
   if (placing && ghost) {
-    const err = canPlace(placing, ghost.x, ghost.y), d = defOf(placing);
-    ctx.fillStyle = err ? '#ff000055' : '#00ff0044'; ctx.fillRect(ghost.x * TILE, ghost.y * TILE, TILE, TILE);
-    ctx.strokeStyle = err ? '#ff5252' : '#7dff95'; ctx.lineWidth = 3; ctx.strokeRect(ghost.x * TILE + 1, ghost.y * TILE + 1, TILE - 2, TILE - 2);
+    const err = canPlace(placing, ghost.x, ghost.y), d = defOf(placing), r = footprint(placing, ghost.x, ghost.y, placeRot);
+    ctx.fillStyle = err ? '#ff000055' : '#00ff0044'; ctx.fillRect(r.x * TILE, r.y * TILE, r.w * TILE, r.h * TILE);
+    ctx.strokeStyle = err ? '#ff5252' : '#7dff95'; ctx.lineWidth = 3; ctx.strokeRect(r.x * TILE + 1, r.y * TILE + 1, r.w * TILE - 2, r.h * TILE - 2);
     ctx.globalAlpha = 0.75;
     if (d.kind === 'floor') { ctx.fillStyle = FLOORS[d.floor].c1; ctx.fillRect(ghost.x * TILE + 4, ghost.y * TILE + 4, TILE - 8, TILE - 8); }
     else if (placing === 'pad') { ctx.fillStyle = '#d2b48c'; ctx.fillRect(ghost.x * TILE + 3, ghost.y * TILE + 3, TILE - 6, TILE - 6); }
+    else if (sizeOf(placing)) drawObject(placing, r);
     else drawSprite(ctx, placing, (ghost.x + 0.5) * TILE, (ghost.y + 0.5) * TILE, TILE * 0.85);
     ctx.globalAlpha = 1;
+    if (rotatable(placing) && (sizeOf(placing) || placeRot !== null)) drawFront(r, placeRot || 0);
   }
   ctx.font = 'bold 16px ' + EMOJI_FONT; ctx.textAlign = 'center';
   for (const t of texts) { ctx.globalAlpha = Math.min(1, t.life); ctx.fillStyle = '#000'; ctx.fillText(t.txt, t.x * TILE + 1, t.y * TILE + 1); ctx.fillStyle = t.color; ctx.fillText(t.txt, t.x * TILE, t.y * TILE); }
   ctx.globalAlpha = 1; ctx.restore();
 }
 function shadow(x, y, r) { ctx.fillStyle = '#0003'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); }
+function drawObject(id, r) {
+  const cx = (r.x + r.w / 2) * TILE, cy = (r.y + r.h / 2) * TILE, s = Math.min(Math.max(r.w, r.h), Math.min(r.w, r.h) + 1);
+  if (sizeOf(id)) { ctx.fillStyle = '#00000022'; ctx.fillRect(r.x * TILE + 3, r.y * TILE + 3, r.w * TILE - 6, r.h * TILE - 6); }
+  shadow(cx, cy + Math.min(r.h, s) * TILE * 0.35, s * TILE * 0.35);
+  drawSprite(ctx, id, cx, cy, s * TILE * 0.9);
+}
+// pijltje aan de voorkant van het te plaatsen ding
+function drawFront(r, rot) {
+  const [dx, dy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][rot];
+  ctx.save(); ctx.translate((r.x + r.w / 2 + dx * r.w / 2) * TILE, (r.y + r.h / 2 + dy * r.h / 2) * TILE); ctx.rotate(Math.atan2(dy, dx));
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-4, -11); ctx.lineTo(-4, 11); ctx.closePath();
+  ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.fill(); ctx.stroke(); ctx.restore();
+}
 
 // ===== hoofdlus =====
 let last = performance.now();

@@ -10,4 +10,6 @@ Start lokaal een statische webserver in de hoofdmap, bijvoorbeeld met `py -m htt
 
 In de 3D-wandelweergave zijn de basisbedieningen gelijk: WASD beweegt, Shift laat je rennen, de muis of pijltjestoetsen kijken rond en Esc of rechtsklik geeft de cursor terug. Op een touchscreen beweeg je links en kijk je rechts. Met twee vingers op het touchpad kijk je rond, knijpen zoomt en I keert de richting om.
 
+In de dierentuin beslaan decoratie en speeltoestellen een vlak dat past bij hun 3D-model. Draai ze tijdens het plaatsen met R, of op een touchscreen met de knop 🔄 Draai.
+
 Voortgang staat in de lokale browseropslag. Een andere host of ander poortnummer heeft aparte opslag: voortgang van een eerdere dierentuinwebsite verschijnt niet automatisch op het adres van deze portal. Gebruik in de dierentuin het opslagmenu om een opgeslagen spel te exporteren en op het nieuwe adres weer te importeren.
