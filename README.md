@@ -9,7 +9,7 @@ Een portal voor kleine browserspellen:
 
 ## Stuntrijder
 
-Kies een auto, een baan en een tegenstander (de klok, je spookauto of een computerrijder). Rijden gaat met de pijltjestoetsen of WASD (hier sturen en gas geven), E/Q schakelt bij handschakeling, C wisselt de camera, R start opnieuw en Esc pauzeert. Op een touchscreen stuur je links en geef je rechts gas en rem; een gamepad werkt ook.
+Kies een auto, een baan en een tegenstander (de klok, je spookauto of een computerrijder). Rijden gaat met de pijltjestoetsen of WASD (hier sturen en gas geven), E/Q schakelt bij handschakeling, C wisselt de camera, R start opnieuw en Esc pauzeert. Op een touchscreen werken onzichtbare joysticks: op de linkerhelft schuif je naar links of rechts om te sturen, op de rechterhelft omhoog voor gas en omlaag voor rem. Een gamepad werkt ook.
 
 In de baaneditor (raster van 30 × 30) tik je op de gele pijl om de baan te verlengen; R draait of kiest een andere aansluiting. Start, finish, rechte stukken, bochten, hellingen en kruisingen zijn gratis. Stuntstukken, tunnels, bruggen, decoratie en de exotische auto's koop je met munten die je met racen verdient. Eigen banen deel je als klein `.json`-bestand.
 

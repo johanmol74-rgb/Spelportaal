@@ -135,7 +135,7 @@
       <tr><td>E / Q</td><td>op- en terugschakelen (handgeschakeld)</td></tr><tr><td>C</td><td>camera: achter de auto, cockpit, tv</td></tr>
       <tr><td>R of Enter</td><td>opnieuw starten</td></tr><tr><td>Esc</td><td>pauze</td></tr></table>
       <p>In de cockpit: klik om met de muis rond te kijken (rechtsklik of Esc geeft de cursor terug), of kijk met twee vingers op het touchpad; knijpen zoomt en I keert de richting om.</p>
-      <p>Touchscreen: links sturen, rechts gas en rem. Gamepad: linkerstick sturen, trekkers gas en rem, schouderknoppen schakelen, Y camera.</p>
+      <p>Touchscreen: zet je duim ergens neer als onzichtbare joystick. Linkerhelft: naar links of rechts schuiven stuurt. Rechterhelft: omhoog is gas, omlaag is rem. Gamepad: linkerstick sturen, trekkers gas en rem, schouderknoppen schakelen, Y camera.</p>
       <h2>Stunts</h2><p>➰ Looping: minstens 130 km/u en recht insturen. 🛫 Schans: te langzaam val je in het gat, te hard klap je neer. 🌀 Kurkentrekker: genoeg vaart en rustig sturen. 🕳️ Buis: niet te hoog tegen de wand.</p>
       <p>Buiten de weg rijd je trager. Wie een stuk baan afsnijdt, krijgt straftijd. Spookauto en computerrijders kun je niet raken.</p>`;
   }
@@ -716,22 +716,23 @@
     else turnHead(e.deltaX, e.deltaY);
   }, { passive: false });
 
-  // ===== touchbediening: links sturen, rechts gas en rem =====
-  function pad(el, update) {
-    const fingers = new Map();
-    const apply = () => update([...fingers.values()]);
-    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); el.classList.add('down'); AUDIO.resume(); apply(); });
-    el.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) { fingers.set(e.pointerId, e); apply(); } });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, e => { fingers.delete(e.pointerId); if (!fingers.size) el.classList.remove('down'); apply(); });
+  // ===== touchbediening: onzichtbare joysticks, links sturen, rechts gas en rem =====
+  function joystick(el, update) {
+    let id = null, ox = 0, oy = 0;
+    const axis = d => Math.max(-1, Math.min(1, d / 55));
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      id = e.pointerId; ox = e.clientX; oy = e.clientY;
+      el.setPointerCapture(id);
+      AUDIO.resume();
+      update(0, 0);
+    });
+    el.addEventListener('pointermove', e => { if (e.pointerId === id) update(axis(e.clientX - ox), axis(e.clientY - oy)); });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, e => { if (e.pointerId === id) { id = null; update(0, 0); } });
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
-  pad($('#tsteer'), list => {
-    const r = $('#tsteer').getBoundingClientRect();
-    touch.steer = list.length ? (list[list.length - 1].clientX < r.left + r.width / 2 ? -1 : 1) : 0;
-    $('#tsteer').dataset.dir = touch.steer;
-  });
-  pad($('#tgas'), list => { touch.gas = list.length ? 1 : 0; });
-  pad($('#tbrake'), list => { touch.brake = list.length ? 1 : 0; });
+  joystick($('#tleft'), x => { touch.steer = Math.abs(x) > 0.12 ? x : 0; });
+  joystick($('#tright'), (x, y) => { touch.gas = y < -0.25 ? 1 : 0; touch.brake = y > 0.25 ? 1 : 0; });
   $('#tup').addEventListener('pointerdown', () => { touch.shift = 1; });
   $('#tdown').addEventListener('pointerdown', () => { touch.shift = -1; });
   if (coarse) document.body.classList.add('coarse');
