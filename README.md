@@ -11,6 +11,8 @@ Een portal voor kleine browserspellen:
 
 Kies een auto, een baan en een tegenstander (de klok, je spookauto of een computerrijder). Rijden gaat met de pijltjestoetsen of WASD (hier sturen en gas geven), E/Q schakelt bij handschakeling, C wisselt de camera, R start opnieuw en Esc pauzeert. Op een touchscreen werken onzichtbare joysticks: op de linkerhelft schuif je omhoog voor gas en omlaag voor rem, op de rechterhelft naar links of rechts om te sturen. Een gamepad werkt ook.
 
+Het motorgeluid gebruikt zes CC0-loops van [OpenGameArt](https://opengameart.org/content/racing-car-engine-sound-loops), gemixt op toerental. Accelereren klinkt helderder; remmen krijgt een donkerdere filtering.
+
 In de baaneditor (raster van 30 × 30) tik je op de gele pijl om de baan te verlengen; R draait of kiest een andere aansluiting. Start, finish, rechte stukken, bochten, hellingen en kruisingen zijn gratis. Stuntstukken, tunnels, bruggen, decoratie en de exotische auto's koop je met munten die je met racen verdient. Eigen banen deel je als klein `.json`-bestand.
 
 Met de knop **⛶ Volledig scherm** in de portal blijf je ook tijdens de spellen en bij het terugkeren naar de portal in volledig scherm. Spellen openen dan in een frame binnen de portal; een nieuw spel moet daarom ook zo werken en voor een eigen schermknop de portal (`parent.document`) gebruiken. Esc verlaat volledig scherm (dat bepaalt de browser), het spel blijft dan open.

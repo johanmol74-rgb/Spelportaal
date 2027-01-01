@@ -235,20 +235,113 @@ const WORLD = (function () {
     const car = CARS[id], g = new THREE.Group(), body = new THREE.Group(), cockpit = new THREE.Group();
     const paint = color || car.color, low = id === 'sperwer' || id === 'komeet';
     const base = low ? 0.55 : 0.68;
-    body.add(box(2, base * 0.8, 4.2, paint, 0, 0.45 + base * 0.4, 0));
-    if (id === 'mees') body.add(box(1.82, 0.75, 2.3, paint, 0, 1.45, 0.55), box(1.86, 0.45, 2.1, '#22303c', 0, 1.45, 0.5));
-    else if (id === 'das') body.add(box(1.82, 0.7, 2.1, paint, 0, 1.45, 0.35), box(1.86, 0.42, 1.9, '#22303c', 0, 1.45, 0.3), box(1.6, 0.18, 0.4, '#f2f2ee', 0, 1.9, -0.5), box(1.9, 0.12, 0.6, '#f2f2ee', 0, 1.85, 1.6));
-    else body.add(box(1.7, low ? 0.45 : 0.6, 1.8, '#1b2630', 0, low ? 1.15 : 1.3, 0.3), box(1.6, 0.1, 1, paint, 0, low ? 1.42 : 1.63, 0.45),
-      box(2.1, 0.1, 0.5, id === 'komeet' ? '#111418' : paint, 0, low ? 1.45 : 1.3, 2), box(0.12, 0.45, 0.3, '#111418', -0.8, 1.15, 2), box(0.12, 0.45, 0.3, '#111418', 0.8, 1.15, 2));
+    const shellShape = new THREE.Shape();
+    shellShape.moveTo(-0.62, 2.1);
+    shellShape.quadraticCurveTo(-0.94, 2.1, -0.98, 1.75);
+    shellShape.lineTo(-1.02, -1.35);
+    shellShape.quadraticCurveTo(-1.02, -2.02, -0.7, -2.1);
+    shellShape.quadraticCurveTo(0, -2.2, 0.7, -2.1);
+    shellShape.quadraticCurveTo(1.02, -2.02, 1.02, -1.35);
+    shellShape.lineTo(0.98, 1.75);
+    shellShape.quadraticCurveTo(0.94, 2.1, 0.62, 2.1);
+    shellShape.quadraticCurveTo(0, 2.17, -0.62, 2.1);
+    shellShape.closePath();
+    const shell = new THREE.Mesh(new THREE.ExtrudeGeometry(shellShape, {
+      depth: base * 0.8, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.06, bevelThickness: 0.05, curveSegments: 8
+    }), mat(paint));
+    shell.rotation.x = -Math.PI / 2;
+    shell.position.y = 0.45;
+    body.add(shell);
+
+    const roof = id === 'mees' || id === 'das' ? 1.82 : low ? 1.5 : 1.58;
+    const frontBase = id === 'mees' ? 0.55 : low ? 0.65 : 0.72;
+    const frontTop = id === 'mees' ? 0.12 : low ? 0.25 : 0.24;
+    const rearTop = id === 'mees' ? -0.95 : id === 'das' ? -0.72 : low ? -0.85 : -0.88;
+    const rearBase = id === 'mees' ? -1.65 : id === 'das' ? -1.45 : low ? -1.15 : -1.35;
+    const cabinWidth = low ? 1.58 : 1.72;
+    const cabinShape = new THREE.Shape();
+    cabinShape.moveTo(rearBase, 1.0);
+    cabinShape.lineTo(frontBase, 1.0);
+    cabinShape.lineTo(frontTop, roof - 0.15);
+    cabinShape.quadraticCurveTo(frontTop + 0.12, roof, frontTop + 0.3, roof);
+    cabinShape.lineTo(rearTop, roof);
+    cabinShape.quadraticCurveTo(rearTop - 0.15, roof, rearBase, 1.0);
+    cabinShape.closePath();
+    const cabin = new THREE.Mesh(new THREE.ExtrudeGeometry(cabinShape, {
+      depth: cabinWidth, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.035, bevelThickness: 0.035, curveSegments: 6
+    }), mat(paint));
+    cabin.rotation.y = Math.PI / 2;
+    cabin.position.x = -cabinWidth / 2;
+    body.add(cabin);
+
+    const windowMaterial = shiny({ color: '#1b303a', specular: '#b8d5e2', side: THREE.DoubleSide }, 0.48, 120);
+    const addSideWindow = (points, side) => {
+      const shape = new THREE.Shape();
+      shape.moveTo(points[0][0], points[0][1]);
+      for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
+      shape.closePath();
+      const pane = new THREE.Mesh(new THREE.ShapeGeometry(shape), windowMaterial);
+      pane.rotation.y = Math.PI / 2;
+      pane.position.x = side * (cabinWidth / 2 + 0.04);
+      body.add(pane);
+    };
+    for (const side of [-1, 1]) {
+      addSideWindow([[frontBase - 0.1, 1.08], [frontTop + 0.1, roof - 0.12], [-0.12, roof - 0.12], [-0.12, 1.08]], side);
+      addSideWindow([[-0.24, 1.08], [-0.24, roof - 0.12], [rearTop + 0.12, roof - 0.12], [rearBase + 0.15, 1.08]], side);
+    }
+    const glassHeight = roof - 1.1;
+    const windshield = new THREE.Mesh(new THREE.PlaneGeometry(cabinWidth * 0.82, glassHeight), windowMaterial);
+    windshield.rotation.x = Math.atan2(frontBase - frontTop, glassHeight);
+    windshield.position.set(0, 1.1 + glassHeight / 2, -(frontBase + frontTop) / 2);
+    const rearWindow = new THREE.Mesh(new THREE.PlaneGeometry(cabinWidth * 0.76, glassHeight * 0.8), windowMaterial);
+    rearWindow.rotation.x = Math.atan2(rearBase - rearTop, glassHeight * 0.8);
+    rearWindow.position.set(0, 1.1 + glassHeight * 0.4, -(rearBase + rearTop) / 2);
+    body.add(windshield, rearWindow);
+
+    if (id === 'valk') body.add(box(1.6, 0.1, 0.5, paint, 0, 1.3, 2),
+      box(0.12, 0.45, 0.3, '#111418', -0.8, 1.15, 2), box(0.12, 0.45, 0.3, '#111418', 0.8, 1.15, 2));
+    if (id === 'das') body.add(box(1.6, 0.18, 0.4, '#f2f2ee', 0, 1.9, -0.5), box(1.9, 0.12, 0.6, '#f2f2ee', 0, 1.85, 1.6));
+    if (id === 'mees') body.add(box(0.1, 0.42, 0.12, '#252a30', 0, 1.25, 0.18));
+    if (id === 'sperwer' || id === 'komeet') body.add(box(1.55, 0.1, 0.3, paint, 0, 1.38, 1.72),
+      box(0.12, 0.28, 0.12, '#252a30', -0.62, 1.24, 1.72), box(0.12, 0.28, 0.12, '#252a30', 0.62, 1.24, 1.72));
     if (id === 'komeet') body.add(box(0.35, 0.05, 4.22, '#ffe14d', 0, 1.0, 0));
-    body.add(box(0.45, 0.18, 0.05, '#fff6c2', -0.65, 0.85, -2.11), box(0.45, 0.18, 0.05, '#fff6c2', 0.65, 0.85, -2.11),
-      box(0.45, 0.18, 0.05, '#ff2d2d', -0.65, 0.85, 2.11), box(0.45, 0.18, 0.05, '#ff2d2d', 0.65, 0.85, 2.11));
-    const wheels = [], tire = new THREE.CylinderGeometry(0.46, 0.46, 0.42, 14), hub = new THREE.CylinderGeometry(0.22, 0.22, 0.44, 8);
+    body.add(
+      box(1.6, 0.2, 0.12, '#20262c', 0, 0.62, -2.12),
+      box(0.62, 0.2, 0.12, '#fff6c2', -0.62, 0.9, -2.12), box(0.62, 0.2, 0.12, '#fff6c2', 0.62, 0.9, -2.12),
+      box(0.9, 0.12, 0.08, '#181c21', 0, 0.78, -2.19),
+      box(1.6, 0.18, 0.12, '#252a30', 0, 0.58, 2.12),
+      box(0.58, 0.2, 0.12, '#ff3945', -0.65, 0.88, 2.12), box(0.58, 0.2, 0.12, '#ff3945', 0.65, 0.88, 2.12),
+      box(0.12, 0.22, 1.45, id === 'komeet' ? '#ffe14d' : '#20262c', -1.02, 0.58, 0.15),
+      box(0.12, 0.22, 1.45, id === 'komeet' ? '#ffe14d' : '#20262c', 1.02, 0.58, 0.15),
+      box(0.12, 0.12, 0.35, paint, -1.03, 1.22, -0.35), box(0.12, 0.12, 0.35, paint, 1.03, 1.22, -0.35),
+      box(0.16, 0.1, 0.32, '#dce9ef', -0.91, 1.3, -0.3), box(0.16, 0.1, 0.32, '#dce9ef', 0.91, 1.3, -0.3)
+    );
+    const wheels = [], tire = new THREE.CylinderGeometry(0.46, 0.46, 0.42, 20);
     for (const [x, z] of [[-1.02, -1.35], [1.02, -1.35], [-1.02, 1.35], [1.02, 1.35]]) {
       const pivot = new THREE.Group(), wheel = new THREE.Group();
-      const a = shape(tire, '#181a1e'), b = shape(hub, '#c9ced6');
-      a.rotation.z = b.rotation.z = Math.PI / 2;
-      wheel.add(a, b, box(0.45, 0.08, 0.5, '#c9ced6'));
+      const a = shape(tire, '#171a1f'), disc = shape(new THREE.CylinderGeometry(0.3, 0.3, 0.44, 16), '#343b43');
+      a.rotation.z = disc.rotation.z = Math.PI / 2;
+      wheel.add(a, disc);
+      for (const side of [-1, 1]) {
+        const rim = shape(new THREE.CylinderGeometry(0.25, 0.25, 0.035, 16), '#c9ced6');
+        rim.rotation.z = Math.PI / 2;
+        rim.position.x = side * 0.23;
+        wheel.add(rim);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.035, 6, 20), mat('#e0e5e9'));
+        ring.rotation.y = Math.PI / 2;
+        ring.position.x = side * 0.25;
+        wheel.add(ring);
+        for (let spoke = 0; spoke < 5; spoke++) {
+          const angle = spoke * Math.PI * 2 / 5;
+          const arm = box(0.045, 0.055, 0.2, '#e0e5e9', side * 0.255, Math.sin(angle) * 0.12, Math.cos(angle) * 0.12);
+          arm.rotation.x = angle;
+          wheel.add(arm);
+        }
+        const cap = shape(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 12), paint);
+        cap.rotation.z = Math.PI / 2;
+        cap.position.x = side * 0.27;
+        wheel.add(cap);
+      }
       pivot.add(wheel); pivot.position.set(x, 0.46, z); g.add(pivot);
       wheels.push({ pivot, wheel, front: z < 0 });
     }
@@ -261,7 +354,7 @@ const WORLD = (function () {
     cockpit.traverse(o => { o.castShadow = false; });
     g.add(body, cockpit);
     // glanzende lak, spiegelende ruiten en chroom
-    const paintwork = shiny({ color: paint }, 0.2, 70), glass = shiny({ color: '#22303c', specular: '#aaaaaa' }, 0.55, 120), chrome = shiny({ color: '#c9ced6', specular: '#cccccc' }, 0.6, 90);
+    const paintwork = shiny({ color: paint }, 0.32, 85), glass = shiny({ color: '#22303c', specular: '#aaaaaa' }, 0.55, 120), chrome = shiny({ color: '#c9ced6', specular: '#cccccc' }, 0.6, 90);
     g.traverse(o => {
       if (!o.isMesh) return;
       if (o.material === mat(paint)) o.material = paintwork;
@@ -538,12 +631,26 @@ const WORLD = (function () {
     if (thumbs[id]) return thumbs[id];
     const renderer = thumbnail.renderer || (thumbnail.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
     renderer.setSize(240, 150, false);
+    const previousEnvMap = envMap;
+    let previewEnvMap = null;
+    if (!envMap) {
+      const dome = sky(LANDS.polder, 'polder');
+      previewEnvMap = environment(dome, LANDS.polder);
+      envMap = previewEnvMap;
+      dome.geometry.dispose();
+      dome.material.map.dispose();
+      dome.material.dispose();
+    }
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 50), model = carModel(id);
     const sun = new THREE.DirectionalLight('#ffffff', 0.7);
     sun.position.set(-2, 5, -3);
     scene.add(new THREE.HemisphereLight('#ffffff', '#445566', 0.8), sun, model.root);
     camera.position.set(-6.2, 3.6, -7); camera.lookAt(0, 0.7, 0);
     renderer.render(scene, camera);
+    if (previewEnvMap) {
+      envMap = previousEnvMap;
+      previewEnvMap.dispose();
+    }
     return thumbs[id] = renderer.domElement.toDataURL();
   }
 

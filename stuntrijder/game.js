@@ -314,11 +314,12 @@
   // ===== opnemen en terugspelen =====
   const round = v => Math.round(v * 1000) / 1000;
   const GHOST_RATE = 10;
-  function record() {
+  function record(input) {
     const st = R.st, o = R.model.root;
     WORLD.orient(o, st.pos, st.fwd, st.up);
     const frame = [...o.position.toArray(), ...o.quaternion.toArray()].map(round);
     frame.push(round(st.s), round(st.v), round(st.steer), round(st.rpm));
+    frame.push(round(input ? input.gas : 0), round(input ? input.brake : 0));
     R.frames.push(frame);
     if (R.frames.length % (30 / GHOST_RATE) === 1) R.ghostFrames.push(frame.slice(0, 8));
   }
@@ -328,7 +329,7 @@
     const i = Math.max(0, Math.min(frames.length - 1, Math.floor(t * rate))), a = frames[i], b = frames[Math.min(frames.length - 1, i + 1)];
     const k = Math.max(0, Math.min(1, t * rate - i)), mix = j => a[j] + (b[j] - a[j]) * k;
     qa.fromArray(a, 3).slerp(qb.fromArray(b, 3), k);
-    return { pos: [mix(0), mix(1), mix(2)], quat: qa, s: mix(7), v: a.length > 8 ? mix(8) : 0, steer: a.length > 9 ? mix(9) : 0, rpm: a.length > 10 ? mix(10) : 0 };
+    return { pos: [mix(0), mix(1), mix(2)], quat: qa, s: mix(7), v: a.length > 8 ? mix(8) : 0, steer: a.length > 9 ? mix(9) : 0, rpm: a.length > 10 ? mix(10) : 0, gas: a.length > 11 ? mix(11) : 0.5, brake: a.length > 12 ? mix(12) : 0 };
   }
 
   function startReplay() {
@@ -537,7 +538,7 @@
       const n = Math.ceil(R.count);
       if (n < R.beep && n > 0 && n <= 3) { R.beep = n; AUDIO.play.beep(); $('#count').textContent = n; }
       if (R.count <= 0) { R.state = 'race'; AUDIO.play.go(); $('#count').textContent = 'GO!'; setTimeout(() => { if (R && R.state === 'race') $('#count').textContent = ''; }, 700); }
-      AUDIO.drive(input.gas ? 0.6 : 0.15, input.gas, 0);
+      AUDIO.drive(input.gas ? 0.6 : 0.15, input.gas, 0, input.brake);
       st.rpm = input.gas ? 0.6 : 0.15;
       return;
     }
@@ -549,21 +550,21 @@
       input.shift = 0;
       R.time = st.time;
       R.frameT += h;
-      if (R.frameT >= 1 / 30 - 1e-6) { R.frameT -= 1 / 30; record(); }
+      if (R.frameT >= 1 / 30 - 1e-6) { R.frameT -= 1 / 30; record(input); }
       if (st.event === 'land') AUDIO.play.land();
       else if (st.event === 'penalty') { AUDIO.play.penalty(); toast('✂ Stuk afgesneden: straftijd'); }
       if (st.mode === 'crash') {
-        record();
+        record(input);
         R.state = 'over'; AUDIO.quiet(); AUDIO.play.crash();
         for (let i = 0; i < 40; i++) R.world.spray.emit(st.pos, [(Math.random() - 0.5) * 14, Math.random() * 9, (Math.random() - 0.5) * 14], i % 3 ? '#8a8a8a' : '#ff9b2f', 1.2);
         showPanel(`<h2>💥 Crash!</h2><p>${st.crash}</p>` + panelButtons());
       } else if (st.mode === 'done') {
-        record();
+        record(input);
         R.state = 'over'; AUDIO.quiet(); AUDIO.play.finish();
         result();
       }
     }
-    if (R.state === 'race') AUDIO.drive(st.rpm, input.gas, st.mode === 'air' ? 0 : Math.max(0, st.slip - 0.12) * 0.7);
+    if (R.state === 'race') AUDIO.drive(st.rpm, input.gas, st.mode === 'air' ? 0 : Math.max(0, st.slip - 0.12) * 0.7, input.brake);
   }
 
   let last = performance.now();
@@ -580,7 +581,7 @@
       $('#rseek').value = rp.t;
       $('#rtime').textContent = clock(rp.t);
       const f = sample(R.frames, rp.t, 30);
-      if (rp.playing && rp.t < end) AUDIO.drive(f.rpm, 0.5, 0); else AUDIO.quiet();
+      if (rp.playing && rp.t < end) AUDIO.drive(f.rpm, f.gas, 0, f.brake); else AUDIO.quiet();
     }
     const still = R.state === 'paused' || (R.state === 'replay' && !R.replay.playing);
     const step = still ? 0 : dt * (R.state === 'replay' ? R.replay.speed : 1);
